@@ -1,0 +1,33 @@
+# The Texecom Premier Elite's COM port, carried over ESPHome's encrypted native API.
+#
+# Include it from your device config (see texecom-bridge.yaml), which must set up api: with an
+# encryption key: that key is all that stands between your network and the panel.
+#
+# The panel's COM port runs at 19200 baud, 8 data bits, no parity, 2 stop bits. With 1 stop bit
+# the panel refuses every UDL and Connect frame. Set the port's type to "0: No Module Fitted" in
+# the panel (UDL/Digi Options, Com Port Setup) so it speaks UDL and Connect.
+#
+# serial_proxy is experimental in ESPHome. Before flashing a newer ESPHome, check its api.proto
+# serial proxy messages against texecom-service's internal/esphomeapi.
+
+substitutions:
+  texecom_rx_pin: GPIO16 # from panel pin 5 (TX), through the divider: never straight in
+  texecom_tx_pin: GPIO17 # to panel pin 4 (RX)
+  texecom_proxy_name: Texecom panel # texecom-service's bridge.serial_proxy, if you change it
+
+uart:
+  id: texecom_panel
+  rx_pin: ${texecom_rx_pin}
+  tx_pin: ${texecom_tx_pin}
+  baud_rate: 19200
+  data_bits: 8
+  parity: NONE
+  stop_bits: 2
+  # The default 256-byte buffer drops data on bursts over ~512 bytes; UDL memory reads can be longer.
+  rx_buffer_size: 2048
+
+# One subscriber at a time: another API client is refused while texecom-service holds it.
+serial_proxy:
+  - uart_id: texecom_panel
+    name: ${texecom_proxy_name}
+    port_type: TTL
